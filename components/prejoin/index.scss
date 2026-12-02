@@ -24,6 +24,9 @@
     height: 120px;
     @include flex-between;
     gap: space("md");
+    align-content: flex-start;
+    flex-wrap: wrap;
+    container: prejoin-footer / inline-size;
     &-device {
       @include flex-center;
       gap: space("md");
@@ -39,14 +42,20 @@
   &-join-btn {
     font-weight: bold;
     padding: space("sm") space("lg");
+
+    @container prejoin-footer (max-width: 446px) {
+      width: 100% !important;
+    }
   }
 }
 
 @include cmp("preview-video") {
-  height: calc(100% - space("lg"));
+  height: auto;
+  max-height: 100%;
   background-color: color("bg-secondary");
   aspect-ratio: 16 / 9;
-  width: auto;
+  width: calc(60% - space("lg"));
+  min-width: 300px;
   border-radius: radius("md");
   overflow: hidden;
   position: relative;

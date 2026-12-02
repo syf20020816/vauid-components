@@ -38,7 +38,7 @@ export const Prejoin = ({
   const { videoRef, showPlaceholder, play, pause, clear } = useVideoPreview();
   const videoWrapRef = useRef<HTMLDivElement>(null);
   const videoTriggerRef = useRef<DeviceVideoTriggerExports>(null);
-  const [footerWidth, setFooterWidth] = useState<number | undefined>();
+  const [footerWidth, setFooterWidth] = useState<string | number | undefined>();
   const [internalRoomName, setInternalRoomName] = useState(defaultRoomName);
 
   // 受控/非受控：roomName prop 存在时优先使用外部值
@@ -46,8 +46,11 @@ export const Prejoin = ({
 
   useEffect(() => {
     const el = videoWrapRef.current;
+
     if (!el) return;
-    const update = () => setFooterWidth(el.clientWidth);
+    const update = () => {
+      setFooterWidth(el.clientWidth);
+    };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
