@@ -2,10 +2,8 @@
 //! 运行：npx vitest run components/layout/__tests__/layout.test.tsx
 //! 覆盖：Page 场景下 Layout + useEngine + Engine 的端到端行为
 //!       （初始渲染 / 聚焦 / 全屏 / 增删实体 / 分页 / 设备切换 / 动画选项 / 卸载清理）
-//! 改造说明：本文件由原 components/layout/__tests__/layout.tsx（布局 demo 组件，
-//!           文件名不符合 vitest 收集模式 *.test.* 而从未执行）改名解锁而来。
-//!           原文件是纯 demo 组件、不含任何用例，不存在「用例描述的行为已不存在」
-//!           需要删除的情况；现保留原 Page 场景并补交互断言，以当前组件真实行为为准。
+//! 场景来源：Page 场景组件位于 ../demo.tsx（与 docs/layout/overview.md demo 共用，
+//!           该文件不含 vitest 依赖——曾因测试文件被 dumi demo 引用导致浏览器运行时错误）。
 //! 环境说明：jsdom + @testing-library/react（断言用原生 expect）。
 //!           jsdom 无 ResizeObserver，注入 no-op stub；jsdom 容器 rect 全 0，
 //!           stub getBoundingClientRect 提供固定舞台尺寸（1280×720），均为测试环境适配。
@@ -13,201 +11,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useMemo, useRef } from "react";
-import { useEngine } from "../hooks/useEngine";
-import type { LayoutEntity, LayoutNode } from "../types";
-import { Layout } from "../index";
-import { TileWrap } from "../../tile/wrap";
+import { Page } from "../demo";
 
-const BG_COLORS = [
-  "#333",
-  "#d9cb4aff",
-  "#4a90d9",
-  "#f97373ff",
-  "#858be4ff",
-  "#6ed94aff",
-  "#005abaff",
-  "#6600ffff",
-  "#0000ff",
-  "#000000",
-  "#ee901cff",
-  "#ff0000ff",
-  "#006f00ff",
-];
-
-/**
- * 初始实体列表。注意：Engine 的 addEntity 会把新实体 push 进 setEntities 传入的数组
- * （按引用持有），因此每个用例必须用全新数组，避免用例间相互污染。
- */
-const makeDefaultEntities = (): LayoutEntity[] => [
-  { id: "1", label: "1号Track" },
-  { id: "2", label: "2号Track" },
-  { id: "3", label: "3号Track" },
-];
-
-let defaultEntities = makeDefaultEntities();
-
-export const Page = () => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  // 实际代码编写时不需要手动管理idCounter，正常情况下ID不会重复
-  const initialMaxId = useMemo(
-    () =>
-      defaultEntities.reduce(
-        (max, e) => Math.max(max, parseInt(e.id, 10) || 0),
-        0,
-      ),
-    [],
-  );
-  const idCounter = useRef(initialMaxId);
-  const { nodes, engine } = useEngine({
-    container: containerRef,
-    entities: defaultEntities,
-  });
-
-  const setFocus = (id: string) => {
-    if (id === "") {
-      engine.current?.unFocus();
-    } else {
-      engine.current?.focus(id);
-    }
-  };
-
-  const addTrack = () => {
-    idCounter.current += 1;
-    engine.current?.addEntity({
-      id: `${idCounter.current}`,
-      label: `${idCounter.current}号Track`,
-    });
-  };
-
-  const delTrack = (id?: string) => {
-    if (id) {
-      engine.current?.delEntity(id);
-    } else {
-      const last = Array.from(nodes.entries()).pop();
-      if (last) {
-        engine.current?.delEntity(last[0]);
-      }
-    }
-  };
-
-  return (
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        margin: 0,
-        padding: 0,
-      }}
-    >
-      <Layout
-        ref={containerRef}
-        nodes={nodes}
-        style={{
-          height: "calc(100% - 60px)",
-          margin: 4,
-          boxSizing: "border-box",
-          width: "calc(100% - 8px)",
-        }}
-        tileStyle={() => ({
-          borderRadius: 0,
-          color: "#fff",
-        })}
-        renderEntity={(node: LayoutNode, index: number) => (
-          <TileWrap
-            node={node}
-            float={{
-              rightTop: {
-                focus: {
-                  props: {
-                    onClick: () => {
-                      if (node.isFocus) {
-                        setFocus("");
-                      } else {
-                        setFocus(node.entity.id);
-                      }
-                    },
-                  },
-                },
-                fullScreen: {
-                  props: {
-                    onClick: () => {
-                      // 点击当前全屏实体则退出，否则全屏该实体
-                      if (engine.current?.getFullScreenEntity()?.id === node.entity.id) {
-                        engine.current?.setFullScreen();
-                      } else {
-                        engine.current?.setFullScreen(node.entity.id);
-                      }
-                    },
-                  },
-                },
-              },
-            }}
-          >
-            <div
-              style={{
-                background: BG_COLORS[index],
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                height: "100%",
-                gap: 6,
-              }}
-            >
-              {node.entity.label}
-              <button onClick={() => setFocus(node.entity.id)}>
-                设置为focus
-              </button>
-              <button onClick={() => delTrack(node.entity.id)}>
-                设置删除Track
-              </button>
-            </div>
-          </TileWrap>
-        )}
-      />
-      <div
-        style={{
-          background: "#1f1f1f",
-          height: "60px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-evenly",
-        }}
-      >
-        <button onClick={() => setFocus("")}>取消focus</button>
-        <button onClick={() => addTrack()}>增加Track</button>
-        <button onClick={() => delTrack()}>删除Track</button>
-        <button onClick={() => engine.current?.prevPage()}>上一页</button>
-        <button onClick={() => engine.current?.nextPage()}>下一页</button>
-        <button onClick={() => engine.current?.setFullScreen("1")}>
-          全屏1号
-        </button>
-        <button onClick={() => engine.current?.setFullScreen()}>
-          退出全屏
-        </button>
-        <button onClick={() => engine.current?.setAnimationOptions("normal")}>
-          正常动画
-        </button>
-        <button
-          onClick={() => engine.current?.setAnimationOptions("enableFlip")}
-        >
-          默认动画
-        </button>
-        <button
-          onClick={() => {
-            engine.current.setDeviceType("mobile", true);
-          }}
-        >
-          切换移动端
-        </button>
-        <button onClick={() => engine.current.setDeviceType("desktop", true)}>
-          切换PC端
-        </button>
-      </div>
-    </div>
-  );
-};
+// ==================== 测试环境适配 ====================
 
 // ==================== 测试环境适配 ====================
 
@@ -255,8 +61,6 @@ const renderAndWaitReady = async () => {
 
 describe("Layout 渲染（useEngine + Engine 端到端）", () => {
   beforeEach(() => {
-    // 防止上一用例的 addEntity 通过数组引用污染本用例的初始实体
-    defaultEntities = makeDefaultEntities();
     // ResizeObserver stub 需先于引擎 watch()（useEffect 内构造）就位
     (globalThis as Record<string, unknown>).ResizeObserver = ResizeObserverStub;
     // jsdom 布局为 0 尺寸：为舞台容器提供固定尺寸，引擎据此计算桌面端布局
