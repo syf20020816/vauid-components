@@ -76,6 +76,126 @@ describe("collab/envelope", () => {
   });
 });
 
+describe("collab/envelope 二进制边界", () => {
+  it("encode：未知消息类型抛错（不在二进制类型表内）", () => {
+    const envelope: CollabEnvelope = {
+      v: 1,
+      t: "unknown-type" as CollabEnvelope["t"],
+      seq: 1,
+      ts: 1,
+      payload: new Uint8Array(0),
+    };
+    expect(() => encodeEnvelope(envelope)).toThrow(/\[collab\] 未知消息类型/);
+  });
+
+  it("encode：payload 非 Uint8Array（JSON 负载）抛 TypeError 并提示改用 JSON 编码", () => {
+    const envelope: CollabEnvelope = {
+      v: 1,
+      t: CollabMessageTypes.Room,
+      seq: 1,
+      ts: 1,
+      payload: { json: true },
+    };
+    expect(() => encodeEnvelope(envelope)).toThrow(TypeError);
+    expect(() => encodeEnvelope(envelope)).toThrow(/encodeEnvelopeJson/);
+  });
+
+  it("decode：空字节流抛错", () => {
+    expect(() => decodeEnvelope(new Uint8Array(0))).toThrow(/字节流为空/);
+  });
+
+  it("decode：未知类型索引抛错", () => {
+    // 类型表共 5 项（0..4），索引 99 越界
+    expect(() => decodeEnvelope(new Uint8Array([99]))).toThrow(/未知的消息类型索引/);
+  });
+
+  it("decode：varUint 截断（continuation 后无字节）抛错", () => {
+    // type 索引 0 + seq 首字节带 continuation 位（0x80）但流到此结束
+    expect(() => decodeEnvelope(new Uint8Array([0, 0x80]))).toThrow(
+      /varUint 解码越界/,
+    );
+    // seq 完整但 ts 被截断：同样越界
+    expect(() => decodeEnvelope(new Uint8Array([0, 0x81]))).toThrow(
+      /varUint 解码越界/,
+    );
+  });
+
+  it("decode：payload 为源字节的独立副本，修改副本不影响源", () => {
+    const source = new Uint8Array([1, 5, 100, 7, 8, 9]);
+    const decoded = decodeEnvelope(source);
+    const payload = decoded.payload as Uint8Array;
+    expect(Array.from(payload)).toEqual([7, 8, 9]);
+    payload[0] = 255;
+    expect(Array.from(source)).toEqual([1, 5, 100, 7, 8, 9]);
+    expect(Array.from((source as Uint8Array).subarray(3))).toEqual([7, 8, 9]);
+  });
+});
+
+describe("collab/envelope JSON 边界", () => {
+  it("decode：非法 JSON 直接抛解析错误", () => {
+    expect(() => decodeEnvelopeJson("not-json")).toThrow();
+  });
+
+  it("decode：协议版本非 1 抛错", () => {
+    expect(() =>
+      decodeEnvelopeJson(JSON.stringify({ v: 2, t: "room", seq: 1, ts: 1 })),
+    ).toThrow(/不支持的 envelope 协议版本/);
+    expect(() =>
+      decodeEnvelopeJson(JSON.stringify({ t: "room", seq: 1, ts: 1 })),
+    ).toThrow(/不支持的 envelope 协议版本/);
+  });
+
+  it("decode：未知消息类型抛错（含非字符串类型）", () => {
+    expect(() =>
+      decodeEnvelopeJson(
+        JSON.stringify({ v: 1, t: "boom", seq: 1, ts: 1 }),
+      ),
+    ).toThrow(/未知的消息类型/);
+    expect(() =>
+      decodeEnvelopeJson(JSON.stringify({ v: 1, t: 123, seq: 1, ts: 1 })),
+    ).toThrow(/未知的消息类型/);
+  });
+
+  it("decode：seq / ts 非 number 抛错", () => {
+    expect(() =>
+      decodeEnvelopeJson(
+        JSON.stringify({ v: 1, t: "room", seq: "1", ts: 1 }),
+      ),
+    ).toThrow(/seq \/ ts 必须是 number/);
+    expect(() =>
+      decodeEnvelopeJson(
+        JSON.stringify({ v: 1, t: "room", seq: 1, ts: undefined }),
+      ),
+    ).toThrow(/seq \/ ts 必须是 number/);
+  });
+
+  it("JSON roundtrip：null / 二进制负载（stringify 后为对象形态）不抛错", () => {
+    // payload null：合法 JSON 安全值
+    const decodedNull = decodeEnvelopeJson(
+      encodeEnvelopeJson({
+        v: 1,
+        t: CollabMessageTypes.Room,
+        seq: 0,
+        ts: 0,
+        payload: null,
+      }),
+    );
+    expect(decodedNull.payload).toBeNull();
+
+    // Uint8Array 经 stringify 变为对象形态（文档声明 JSON 形态不保证二进制保真，仅验证不崩）
+    const decodedBinary = decodeEnvelopeJson(
+      encodeEnvelopeJson({
+        v: 1,
+        t: CollabMessageTypes.YjsUpdate,
+        seq: 1,
+        ts: 1,
+        payload: new Uint8Array([1, 2, 3]) as unknown as CollabEnvelope["payload"],
+      }),
+    );
+    expect(decodedBinary.t).toBe(CollabMessageTypes.YjsUpdate);
+  });
+});
+
 describe("collab/memory", () => {
   it("双向同步 + 顺序保真 + 退订", () => {
     const [a, b] = createMemoryTransportPair();

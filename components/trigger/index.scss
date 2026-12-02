@@ -72,6 +72,11 @@
     background-color: color("primary-active");
   }
 
+  // 键盘导航高亮：与 hover 同色，置于选中态之后保证焦点位置始终可见
+  &.vauid-keyboard {
+    background-color: color("primary-hover");
+  }
+
   // 危险项：红色强调（与 dropdown 的 --danger 保持一致）
   &.vauid-danger {
     color: color("error");

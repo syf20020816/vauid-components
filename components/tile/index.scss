@@ -103,3 +103,11 @@
     height: 100%;
   }
 }
+
+// --------- iframe-tile -------------------------------------------
+@include cmp("iframe-tile") {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border: none;
+}

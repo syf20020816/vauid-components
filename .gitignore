@@ -15,6 +15,9 @@ dist
 dist-ssr
 docs-dist
 
+# Test coverage
+coverage
+
 # Dumi temp files
 .dumi
 

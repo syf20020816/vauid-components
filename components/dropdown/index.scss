@@ -54,6 +54,11 @@
     background-color: color("primary-active");
   }
 
+  // 键盘导航高亮：与 hover 同色，置于选中态之后保证焦点位置始终可见
+  &--keyboard {
+    background-color: color("primary-hover");
+  }
+
   &--disabled {
     color: color("text-tertiary");
     cursor: not-allowed;

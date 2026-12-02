@@ -22,7 +22,7 @@ export { VideoTile } from './tile/video';
 export { AudioTile } from './tile/audio';
 export { NoteTile } from './tile/note';
 export { AudioLevel, type AudioLevelProps, type AudioLevelSource, type AudioLevelVariant } from './tile/audio';
-// export { IframeTile } from './tile/iframe'; // TODO: 实现
+export { IframeTile, type IframeTileProps, type IframeTileRef } from './tile/iframe';
 export { Controller } from './controller';
 export { DeviceTrigger } from './controller/device';
 export type { DeviceTriggerComponent, DeviceScreenShareProps } from './controller/device';

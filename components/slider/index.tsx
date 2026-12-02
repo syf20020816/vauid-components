@@ -148,6 +148,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={value}
+        aria-orientation={isVertical ? "vertical" : "horizontal"}
         aria-disabled={disabled}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}

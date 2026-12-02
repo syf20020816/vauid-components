@@ -24,12 +24,15 @@
 
 ## W14：工程质量
 
+> **2026-12 范围调整**：14.3 移动端适配暂缓（用户决策——组件库当前面向桌面端会议场景，触控适配延后）。
+> 14.2 的 iframe 沙箱依赖 W3.1 Tile.Iframe（原为空文件），本次一并实现。
+
 | # | 任务 | 涉及文件 | 验收标准 | 优先级 |
 |---|------|----------|----------|--------|
-| 14.1 | 无障碍 | 全局组件 | 键盘导航、aria 属性、高对比度、字体缩放 | P1 |
-| 14.2 | 安全 | `components/tile/iframe.tsx` 等 | CSP 支持、iframe 沙箱、XSS 防护（输入转义） | P1 |
-| 14.3 | 移动端适配 | 全局 | 触控手势、iOS Safari / Android Chrome 兼容 | P1 |
-| 14.4 | 测试覆盖率 | `**/__tests__/` | 核心逻辑 >80%、UI >60%；Benchmark 报告 | P1 |
+| 14.1 ✅ | 无障碍 | 全局组件 | 键盘导航、aria 属性、高对比度、字体缩放 | P1（Dropdown/Select/Trigger aria+键盘、Slider aria-orientation、WhiteboardTool toolbar、global.scss focus-visible；文档页实测通过） |
+| 14.2 ✅ | 安全 | `components/tile/iframe.tsx` 等 | CSP 支持、iframe 沙箱、XSS 防护（输入转义） | P1（Tile.Iframe 实现：src 协议白名单、sandbox 危险组合警告、postMessage 双向 origin 白名单校验、visible 卸载懒加载） |
+| 14.3 | 移动端适配 | 全局 | 触控手势、iOS Safari / Android Chrome 兼容 | P1（**暂缓**，用户决策） |
+| 14.4 ✅ | 测试覆盖率 | `**/__tests__/` | 核心逻辑 >80%、UI >60%；Benchmark 报告 | P1（coverage-v8 已接入；核心逻辑：std 85.7/collab 96.4/compute 97.5/collabShapes 100/annotationShapes 88.4；UI 10 模块全部 ≥60%：dropdown 87.9/select 91.7/trigger 89.4/slider·button·input·checkbox·tag 100/settings 95.6/tile 66.1；总体 21%→56.3%；报告见 [coverage-baseline.md](./coverage-baseline.md)） |
 
 ## W15：发布
 

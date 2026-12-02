@@ -15,6 +15,7 @@ import {
   createAnnotationId,
   createAnnotationUndoManager,
   distToSegment,
+  drawAnnotation,
   hitTestAnnotation,
   removeAnnotation,
   snapshotAnnotations,
@@ -512,5 +513,166 @@ describe("annotationShapes / 橡皮命中检测", () => {
     expect(distToSegment(0, 0, 1, 0, 3, 0)).toBe(1);
     // 垂足落在线段内：法向距离
     expect(distToSegment(2, 1, 1, 0, 3, 0)).toBe(1);
+  });
+});
+
+describe("annotationShapes / drawAnnotation", () => {
+  /**
+   * canvas 2D 上下文 stub：方法调用记录进 calls，样式属性直接赋值在对象上。
+   * drawAnnotation 只依赖 beginPath/moveTo/lineTo/stroke/arc/fill/ellipse/
+   * save/restore/strokeRect 与属性赋值，无需真实 canvas（node 环境可测）。
+   */
+  const createCtxStub = () => {
+    const calls: Array<{ method: string; args: unknown[] }> = [];
+    const stub = {
+      calls,
+      beginPath: (...args: unknown[]) => calls.push({ method: "beginPath", args }),
+      moveTo: (...args: unknown[]) => calls.push({ method: "moveTo", args }),
+      lineTo: (...args: unknown[]) => calls.push({ method: "lineTo", args }),
+      stroke: (...args: unknown[]) => calls.push({ method: "stroke", args }),
+      arc: (...args: unknown[]) => calls.push({ method: "arc", args }),
+      fill: (...args: unknown[]) => calls.push({ method: "fill", args }),
+      ellipse: (...args: unknown[]) => calls.push({ method: "ellipse", args }),
+      save: (...args: unknown[]) => calls.push({ method: "save", args }),
+      restore: (...args: unknown[]) => calls.push({ method: "restore", args }),
+      setTransform: (...args: unknown[]) => calls.push({ method: "setTransform", args }),
+      clearRect: (...args: unknown[]) => calls.push({ method: "clearRect", args }),
+      strokeRect: (...args: unknown[]) => calls.push({ method: "strokeRect", args }),
+    } as unknown as CanvasRenderingContext2D & {
+      calls: Array<{ method: string; args: unknown[] }>;
+      strokeStyle?: string;
+      fillStyle?: string;
+      lineWidth?: number;
+      lineCap?: string;
+      lineJoin?: string;
+    };
+    return stub;
+  };
+
+  const methodSeq = (ctx: ReturnType<typeof createCtxStub>): string[] =>
+    ctx.calls.map((c) => c.method);
+
+  const draw = (
+    ctx: ReturnType<typeof createCtxStub>,
+    annotation: Annotation,
+    width = 1000,
+    height = 500,
+  ): void => drawAnnotation(ctx, annotation, width, height);
+
+  it("空 points 或画布尺寸非正时提前返回，不触碰上下文", () => {
+    const ctx = createCtxStub();
+    draw(ctx, { ...pen("a", []), points: [] });
+    draw(ctx, pen("a", [{ x: 0, y: 0 }]), 0, 100);
+    draw(ctx, pen("a", [{ x: 0, y: 0 }]), 100, -1);
+    expect(ctx.calls).toHaveLength(0);
+  });
+
+  it("公共状态：save/restore 配对，颜色线宽圆角设置在绘制前", () => {
+    const ctx = createCtxStub();
+    draw(ctx, pen("a", [{ x: 0, y: 0 }]));
+
+    expect(methodSeq(ctx)[0]).toBe("save");
+    expect(methodSeq(ctx)[methodSeq(ctx).length - 1]).toBe("restore");
+    expect(ctx.strokeStyle).toBe("#ff4d4f");
+    expect(ctx.fillStyle).toBe("#ff4d4f");
+    expect(ctx.lineWidth).toBe(3);
+    expect(ctx.lineCap).toBe("round");
+    expect(ctx.lineJoin).toBe("round");
+  });
+
+  it("rect：strokeRect 以对角点展开为 min/abs 矩形", () => {
+    const ctx = createCtxStub();
+    draw(ctx, rect("r"));
+    // 归一化 (0.1,0.1)-(0.5,0.6) × 1000×500 → (100,50)-(500,300)
+    expect(methodSeq(ctx)).toEqual(["save", "strokeRect", "restore"]);
+    expect(ctx.calls[1].args).toEqual([100, 50, 400, 250]);
+  });
+
+  it("rect：对角点反向时取 min/abs（右下往左上画）", () => {
+    const ctx = createCtxStub();
+    draw(ctx, {
+      ...rect("r"),
+      points: [
+        { x: 0.5, y: 0.6 },
+        { x: 0.1, y: 0.1 },
+      ],
+    });
+    expect(ctx.calls[1].args).toEqual([100, 50, 400, 250]);
+  });
+
+  it("ellipse：beginPath + ellipse(中心/半轴) + stroke", () => {
+    const ctx = createCtxStub();
+    // 对角 (0.2,0.1)-(0.8,0.5) × 1000×500：中心 (500,150)，半轴 (300,100)
+    draw(ctx, {
+      id: "e",
+      type: "ellipse",
+      points: [
+        { x: 0.2, y: 0.1 },
+        { x: 0.8, y: 0.5 },
+      ],
+      color: "#ff4d4f",
+      size: 3,
+    });
+    expect(methodSeq(ctx)).toEqual(["save", "beginPath", "ellipse", "stroke", "restore"]);
+    expect(ctx.calls[2].args).toEqual([500, 150, 300, 100, 0, 0, Math.PI * 2]);
+  });
+
+  it("arrow：主干 moveTo/lineTo/stroke，随后箭头头部两条短线", () => {
+    const ctx = createCtxStub();
+    draw(ctx, {
+      id: "a",
+      type: "arrow",
+      points: [
+        { x: 0, y: 0 },
+        { x: 1, y: 1 },
+      ],
+      color: "#ff4d4f",
+      size: 3,
+    });
+    const seq = methodSeq(ctx);
+    // save + 主干(beginPath/moveTo/lineTo/stroke) + 头部(beginPath/moveTo/lineTo/moveTo/lineTo/stroke) + restore
+    expect(seq).toEqual([
+      "save",
+      "beginPath", "moveTo", "lineTo", "stroke",
+      "beginPath", "moveTo", "lineTo", "moveTo", "lineTo", "stroke",
+      "restore",
+    ]);
+    // 主干：归一化 (0,0)-(1,1) × 1000×500 → (0,0)-(1000,500)
+    expect(ctx.calls[2].args).toEqual([0, 0]);
+    expect(ctx.calls[3].args).toEqual([1000, 500]);
+    // 头部：终点 (1000,500) 起，两条反向短线均收敛回终点方向
+    // calls 索引：5=beginPath，6=moveTo(终点)，7=lineTo(第一条)，8=moveTo(终点)，9=lineTo(第二条)
+    const headArgs = ctx.calls.slice(6, 10).map((c) => c.args);
+    expect(headArgs[0]).toEqual([1000, 500]); // 头部第一条 moveTo
+    // headLength = 8 + size*2 = 14；±30° 方向的端点坐标
+    const angle = Math.atan2(500, 1000);
+    const dx1 = 14 * Math.cos(angle - Math.PI / 6);
+    const dy1 = 14 * Math.sin(angle - Math.PI / 6);
+    expect(headArgs[1][0]).toBeCloseTo(1000 - dx1, 6);
+    expect(headArgs[1][1]).toBeCloseTo(500 - dy1, 6);
+    expect(headArgs[3][0]).toBeCloseTo(1000 - 14 * Math.cos(angle + Math.PI / 6), 6);
+    expect(headArgs[3][1]).toBeCloseTo(500 - 14 * Math.sin(angle + Math.PI / 6), 6);
+  });
+
+  it("pen 单点：arc 圆点填充（半径 size/2）", () => {
+    const ctx = createCtxStub();
+    draw(ctx, pen("dot", [{ x: 0.5, y: 0.5 }]));
+    expect(methodSeq(ctx)).toEqual(["save", "beginPath", "arc", "fill", "restore"]);
+    expect(ctx.calls[2].args).toEqual([500, 250, 1.5, 0, Math.PI * 2]);
+  });
+
+  it("pen 多点：首点 moveTo 其余 lineTo 后 stroke", () => {
+    const ctx = createCtxStub();
+    draw(ctx, pen("p", [
+      { x: 0, y: 0 },
+      { x: 0.5, y: 0.25 },
+      { x: 1, y: 0.5 },
+    ]));
+    expect(methodSeq(ctx)).toEqual([
+      "save", "beginPath", "moveTo", "lineTo", "lineTo", "stroke", "restore",
+    ]);
+    expect(ctx.calls[2].args).toEqual([0, 0]);
+    expect(ctx.calls[3].args).toEqual([500, 125]);
+    expect(ctx.calls[4].args).toEqual([1000, 250]);
   });
 });

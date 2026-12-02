@@ -231,6 +231,8 @@ export const WhiteboardTool = ({
               style={{
                 flexDirection,
               }}
+              role="toolbar"
+              aria-orientation={direction === Direction.Vertical ? "vertical" : "horizontal"}
             >
               {tools.includes(Tool.Pen) && (
                 <Trigger
@@ -244,6 +246,7 @@ export const WhiteboardTool = ({
                     onPenTypeChange?.(value as PenTypeValue);
                   }}
                   onClick={() => switchTool(Tool.Pen)}
+                  pressed={tool === Tool.Pen}
                   classNames={{ trigger: toolBtnCls(Tool.Pen) }}
                 />
               )}
@@ -259,6 +262,7 @@ export const WhiteboardTool = ({
                     onShapeTypeChange?.(value as ShapeTypeValue);
                   }}
                   onClick={() => switchTool(Tool.Shape)}
+                  pressed={tool === Tool.Shape}
                   classNames={{ trigger: toolBtnCls(Tool.Shape) }}
                 />
               )}
@@ -266,6 +270,7 @@ export const WhiteboardTool = ({
                 <Button
                   icon={<Eraser size={iconSize} />}
                   className={toolBtnCls(Tool.Eraser)}
+                  aria-pressed={tool === Tool.Eraser}
                   onClick={() => switchTool(Tool.Eraser)}
                 />
               )}
@@ -273,6 +278,7 @@ export const WhiteboardTool = ({
                 <Button
                   icon={<Type size={iconSize} />}
                   className={toolBtnCls(Tool.Text)}
+                  aria-pressed={tool === Tool.Text}
                   onClick={() => switchTool(Tool.Text)}
                 />
               )}
