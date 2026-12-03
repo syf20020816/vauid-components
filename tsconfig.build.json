@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.build.tsbuildinfo",
+    "composite": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "declarationMap": true,
+    "noEmit": false,
+    "outDir": "dist/types",
+    "rootDir": "components"
+  },
+  "include": ["components"],
+  "exclude": [
+    "components/**/__tests__/**",
+    "components/**/demo.tsx",
+    "components/**/*.test.*"
+  ]
+}

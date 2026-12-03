@@ -26,7 +26,7 @@ export default mergeConfig(
           'components/index.ts',
           'components/std/index.ts',
           'components/collab/index.ts',
-          'components/remote-support/index.ts',
+          'components/remote-support/exports.ts',
           'components/layout/engine/index.ts',
           'components/layout/engine/worker/index.ts',
         ],

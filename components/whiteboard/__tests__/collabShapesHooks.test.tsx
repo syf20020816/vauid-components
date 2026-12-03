@@ -117,7 +117,11 @@ describe("useYShapes", () => {
 
     act(() => {
       yShapes.push([pen("remote", [9, 9])]);
-      doc.emit("update", [new Uint8Array(), "remote"]);
+      // 绕开 Yjs 内部 emit 的完整元组签名：这里只模拟一次带 origin 的广播帧
+      (doc.emit as (name: string, args: unknown[]) => void)(
+        "update",
+        [new Uint8Array(), "remote"],
+      );
     });
     // observeDeep 直接由 push 触发（不需要显式 emit）
     expect(result.current!.shapes.map((s) => s.id)).toEqual(["remote"]);
@@ -125,8 +129,8 @@ describe("useYShapes", () => {
 });
 
 describe("useCollabCursors", () => {
-  const createContainer = (): HTMLElement => {
-    const el = document.createElement("div");
+  const createContainer = (): HTMLDivElement => {
+    const el = document.createElement("div") as HTMLDivElement;
     Object.defineProperty(el, "getBoundingClientRect", {
       value: () => ({ left: 100, top: 50, width: 200, height: 100 }),
     });

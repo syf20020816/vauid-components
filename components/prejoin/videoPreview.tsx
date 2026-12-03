@@ -3,8 +3,9 @@ import { ParticipantPlaceholder } from "vauid-components/participant/placeholder
 import { useCls } from "vauid-components/std/hooks/cls";
 
 export interface VideoPreviewProps extends HTMLAttributes<HTMLVideoElement> {
-  playerRef: RefObject<HTMLVideoElement>;
-  ref: RefObject<HTMLDivElement>;
+  /** React 19 下 useRef 初始值可为 null，ref 类型需容纳 null（否则调用方 useRef(x) 直接报错） */
+  playerRef: RefObject<HTMLVideoElement | null>;
+  ref: RefObject<HTMLDivElement | null>;
   showPlaceholder?: boolean;
 }
 

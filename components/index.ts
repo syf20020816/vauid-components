@@ -144,4 +144,4 @@ export {
   type PointerActionKind,
   type PointerMoveFrame,
   type RemoteSupportProps,
-} from './remote-support';
+} from './remote-support/exports';

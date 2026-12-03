@@ -193,12 +193,12 @@ export const Page = () => {
         </button>
         <button
           onClick={() => {
-            engine.current.setDeviceType("mobile", true);
+            engine.current?.setDeviceType("mobile", true);
           }}
         >
           切换移动端
         </button>
-        <button onClick={() => engine.current.setDeviceType("desktop", true)}>
+        <button onClick={() => engine.current?.setDeviceType("desktop", true)}>
           切换PC端
         </button>
       </div>

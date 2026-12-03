@@ -1,8 +1,10 @@
-import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { useCls } from "../std/hooks/cls";
 import "./index.scss";
 
-export interface ButtonProps extends HTMLAttributes<HTMLButtonElement> {
+// 继承 ButtonHTMLAttributes（含原生 type / disabled 等 button 专属属性），
+// HTMLAttributes 不含这些字段
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children?: ReactNode;
   icon?: ReactNode;
   iconPosition?: "left" | "right";

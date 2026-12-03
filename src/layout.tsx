@@ -1,4 +1,4 @@
-import { Page } from "../components/layout/__tests__/layout";
+import { Page } from "../components/layout/demo";
 import { Button } from "../components/button";
 import { LeaveButton } from "../components/controller/leave";
 import { Controller } from "../components/controller";

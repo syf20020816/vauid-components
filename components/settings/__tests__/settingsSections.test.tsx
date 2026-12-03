@@ -14,7 +14,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useState } from "react";
 import type { SliderProps } from "../../slider";
 import { DEFAULT_SETTINGS, type SettingsState } from "../types";
 import type { Option } from "../../trigger/types";
@@ -64,12 +63,6 @@ const SectionHarness = ({
     return <AudioSettings settings={settings} update={update} />;
   }
   return <VideoSettings settings={settings} update={update} />;
-};
-
-/** RcTrigger 弹层开合辅助 */
-const popupOpen = () => {
-  const el = document.querySelector<HTMLElement>(".rc-trigger-popup");
-  return !!el && !el.classList.contains("rc-trigger-popup-hidden");
 };
 
 /** 弹层内按文本找选项（限定 role=option） */

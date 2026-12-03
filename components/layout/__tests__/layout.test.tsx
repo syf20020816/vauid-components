@@ -27,13 +27,6 @@ class ResizeObserverStub {
 const STAGE_WIDTH = 1280;
 const STAGE_HEIGHT = 720;
 
-/** 渲染中的布局舞台（Page 内带 vauid-layout 类的容器） */
-const stage = (): HTMLElement => {
-  const el = document.querySelector(".vauid-layout");
-  if (!el) throw new Error("布局舞台未渲染");
-  return el as HTMLElement;
-};
-
 /** 当前渲染出的全部布局节点元素 */
 const tiles = (): HTMLElement[] =>
   Array.from(document.querySelectorAll<HTMLElement>("[data-layout-entity-id]"));

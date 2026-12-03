@@ -72,7 +72,6 @@ const audioCtxInstances: AudioContextStub[] = [];
 const analyserInstances: AnalyserNodeStub[] = [];
 let playSpy: ReturnType<typeof vi.spyOn> | null = null;
 let pauseSpy: ReturnType<typeof vi.spyOn> | null = null;
-let getContextSpy: ReturnType<typeof vi.spyOn> | null = null;
 
 const pump = (t: number) => {
   const cbs = rafCbs;
@@ -106,9 +105,7 @@ beforeEach(() => {
 
   // canvas 2D
   ctx2d = makeCtx2D();
-  getContextSpy = vi
-    .spyOn(HTMLCanvasElement.prototype, "getContext")
-    .mockReturnValue(ctx2d);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx2d);
 
   // rAF 手动泵
   rafCbs = [];
@@ -148,7 +145,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   playSpy = null;
   pauseSpy = null;
-  getContextSpy = null;
   if (originalPaused) {
     Object.defineProperty(HTMLMediaElement.prototype, "paused", originalPaused);
   }

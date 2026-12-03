@@ -79,9 +79,9 @@ export const NetworkStatus = ({
     if (rtt !== undefined) return;
     const id = setInterval(async () => {
       if ("connection" in navigator) {
-        const conn: { rtt?: number } = (
-          navigator as { connection?: { rtt?: number } }
-        ).connection;
+        // connection 可能为 undefined（类型本身可选），下方 conn?.rtt 防护
+        const conn = (navigator as { connection?: { rtt?: number } })
+          .connection;
         if (conn?.rtt !== undefined && conn?.rtt >= 0) {
           setInternalRtt(conn.rtt);
         }
@@ -172,9 +172,9 @@ export const NetworkSpeed = ({
     // Upload speed estimation via navigator.connection (downlink ≈ upload in many cases)
     const id = setInterval(() => {
       if ("connection" in navigator) {
-        const conn: { downlink?: number } = (
-          navigator as { connection?: { downlink?: number } }
-        ).connection;
+        // connection 可能为 undefined（类型本身可选），下方 conn?.downlink 防护
+        const conn = (navigator as { connection?: { downlink?: number } })
+          .connection;
         if (conn?.downlink) {
           // downlink is in Mb/s, convert to bytes/s as rough estimate
           setInternalSpeed(Math.round((conn.downlink * 1_000_000) / 8));

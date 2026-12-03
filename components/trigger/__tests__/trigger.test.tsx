@@ -38,8 +38,8 @@ const renderTrigger = (props: Partial<TriggerProps> = {}) => {
   const options = props.options ?? makeOptions();
   const utils = render(<Trigger options={options} {...props} />);
   const root = document.querySelector<HTMLElement>(".vauid-toggle-trigger");
-  const button = root?.querySelector("button");
-  const icon = root?.querySelector(".vauid-toggle-trigger-icon");
+  const button = root?.querySelector<HTMLElement>("button");
+  const icon = root?.querySelector<HTMLElement>(".vauid-toggle-trigger-icon");
   if (!root || !button || !icon) throw new Error("Trigger 结构未渲染完整");
   return { ...utils, options, root, button, icon };
 };
