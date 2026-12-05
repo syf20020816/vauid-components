@@ -19,7 +19,7 @@ Vauid Components 的核心布局引擎，支持多种布局模式。
 
 ```tsx
 import { RoomHeader, Controller } from "vauid-components";
-import { Page } from '../../components/layout/__tests__/layout';
+import { Page } from '../../components/layout/demo';
 
 export default () => (
   <div style={{ height: "600px", width: "100%" }}>

@@ -1,9 +1,10 @@
 name: Deploy Docs
 
+# main 分支推送时部署 dumi 文档（部署源为 GitHub Actions，见仓库 Settings → Pages）
 on:
   push:
     branches:
-      - gh-pages
+      - main
     paths:
       - 'docs/**'
       - 'components/**'
@@ -11,19 +12,27 @@ on:
       - '.dumirc.ts'
       - '.github/workflows/**'
 
+# GitHub Pages「GitHub Actions」部署源所需权限：
+# contents 读源码；pages 写站点；id-token 走 OIDC 免 token 发布
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间只保留一次在途部署，新推送自动取消进行中的旧部署
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
 jobs:
   deploy:
-    # 避免 peaceiris/actions-gh-pages bot 推送到 gh-pages 后再次触发造成死循环
-    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
-    # GITHUB_TOKEN 默认只有 read 权限，需显式授予 write 才能推送 gh-pages
-    permissions:
-      contents: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
@@ -42,9 +51,18 @@ jobs:
       - name: Build docs
         run: pnpm docs:build
 
-      - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v4
+      # 自定义域名：artifact 部署不会读仓库分支，需要把 CNAME 文件打进产物
+      - name: Write CNAME
+        run: echo 'docs.vauid-components.com' > docs-dist/CNAME
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./docs-dist
-          cname: docs.vauid-components.com
+          path: ./docs-dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
